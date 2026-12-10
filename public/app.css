@@ -1,10 +1,29 @@
-.crumb { margin: -0.6rem 0 0.5rem; font-weight: 600; }
-.crumb a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-.foot a { display: inline-block; padding: 0.7rem 0; min-height: 44px; }
+/* Apply Desk: its own hue and logo glyph, then the rules only this tool needs. Shared base in style.css. */
+:root { --h: 200; --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M10 8h9l4 4v12H10z' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M13 17l2.5 2.5L20 15' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+/* Header bar with the clickable logo (shared by the tools) */
+.bar { position: sticky; top: 0; z-index: 20; background: color-mix(in oklab, var(--bg) 92%, transparent); border-bottom: 1px solid var(--line); }
+@supports (backdrop-filter: blur(8px)) { .bar { backdrop-filter: saturate(1.4) blur(10px); } }
+.bar-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; }
+.logo { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; font-size: 1.02rem; }
+.logo::before { content: ""; width: 1.55rem; height: 1.55rem; border-radius: 7px; flex: none; background: var(--accent) var(--glyph) center / 100% no-repeat; }
+.nav { display: flex; gap: 0.25rem; }
+.nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border-radius: var(--radius-sm); color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.95rem; }
+.nav a:hover { color: var(--ink); background: var(--surface-2); }
+html { scroll-padding-top: 4.75rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { min-height: 44px; padding: 0.4rem 0.9rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 500; font-size: 0.95rem; cursor: pointer; }
+.chip:hover { border-color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.intro { padding: 2rem 0 1.25rem; }
+@media print { .bar { display: none; } }
+
 .field-stack { display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
 .field-stack h2 { margin: 0; }
 textarea { font-family: inherit; }
-.narrow { max-width: 46rem; }
+.narrow { max-width: 48rem; margin-inline: auto; }
+[data-view="apply"] .intro, [data-view="apply"] #status { max-width: 48rem; margin-inline: auto; }
 .sub { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
 .copy-row { display: flex; gap: 0.5rem; min-width: 0; margin-top: 0.4rem; }
 .copy-row input { flex: 1; min-width: 0; }
@@ -15,8 +34,9 @@ textarea { font-family: inherit; }
 .tile-value { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .tile-sub { color: var(--muted); font-size: 0.82rem; }
 .revs { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.5rem; }
-.revs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.75rem; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.5rem 0.7rem; }
-.meter { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--accent-soft); overflow: hidden; }
+.revs li { display: grid; gap: 0.45rem; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.6rem 0.75rem; }
+.rev-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.meter { height: 6px; border-radius: 3px; background: var(--accent-soft); overflow: hidden; }
 .meter span { display: block; height: 100%; background: var(--accent); border-radius: 0 3px 3px 0; }
 .revs .btn { min-height: 44px; padding: 0.25rem 0.7rem; font-size: 0.88rem; }
 #topn { width: 4.5rem; display: inline-block; margin-left: 0.3rem; }
@@ -30,7 +50,6 @@ textarea { font-family: inherit; }
 .detail dt { font-weight: 600; font-size: 0.9rem; }
 .detail dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .detail table { font-size: 0.9rem; background: var(--surface); }
-.badges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .review-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .queue { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 .queue button { width: 100%; display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; min-height: 48px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; padding: 0.4rem 0.8rem; cursor: pointer; text-align: left; }
@@ -47,17 +66,36 @@ textarea { font-family: inherit; }
 .scale label:has(input:checked) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .scale label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .scale-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.82rem; margin-top: 0.25rem; }
+/* Phones: ranking rows become cards. Only the ranking's own rows, never the review table inside an open row. */
 @media (max-width: 719px) {
-  .rank thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .rank, .rank tbody { display: block; }
-  .rank tr:not(.detail) { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; border-bottom: 1px solid var(--line); padding: 0.5rem 0; }
-  .rank tr:not(.detail) td { border: 0; padding: 0; }
+  .rank > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .rank, .rank > tbody { display: block; }
+  .rank > tbody > tr:not(.detail) { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; border-bottom: 1px solid var(--line); padding: 0.5rem 0; }
+  .rank > tbody > tr:not(.detail) > td { border: 0; padding: 0; }
   .rank td.raw, .rank td.revs-cell { display: none; }
   .rank td.flags { grid-column: 2 / -1; }
-  .rank tr.detail, .rank tr.detail td { display: block; }
+  .rank > tbody > tr.detail, .rank > tbody > tr.detail > td { display: block; }
 }
+.admin-grid, .side { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.admin-grid .card { margin: 0; }
+.rank-card .head-row { align-items: center; }
 @media (min-width: 720px) {
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .review-grid { grid-template-columns: 15rem minmax(0, 1fr); }
+  .side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Wide screens: the ranking takes the room, reviewers and links sit beside it. */
+@media (min-width: 1200px) {
+  .admin-grid { grid-template-columns: minmax(0, 1fr) 24rem; }
+  .side { grid-template-columns: minmax(0, 1fr); grid-column: 2; grid-row: 1; }
+  .rank-card { grid-column: 1; grid-row: 1; }
+  .review-grid { grid-template-columns: 17rem minmax(0, 1fr); }
 }
 .card .field + .field { margin-top: 0.9rem; }
+.pair > .field + .field { margin-top: 0; }
+/* Long emails and answers wrap inside the ranking; headers and numbers never break mid-word. */
+.table-scroll { overflow-x: auto; }
+.rank .open, .detail > td { overflow-wrap: anywhere; }
+.detail table { display: block; overflow-x: auto; }
+.detail table th, .detail table td { overflow-wrap: normal; }
+.detail table td:last-child { min-width: 12rem; }

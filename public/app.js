@@ -7,6 +7,10 @@ const key = new URLSearchParams(location.hash.slice(1)).get("key") || "";
 let data = null;
 let current = null;
 const openRows = new Set();
+let show = "todo";
+document.body.dataset.view = view;
+// Until the data arrives, the landing copy must not sit above someone's programme.
+if (view !== "home") $("lead").textContent = "";
 
 function el(tag, { dataset, ...props } = {}, ...kids) {
   const node = Object.assign(document.createElement(tag), props);
@@ -19,6 +23,9 @@ function status(message, kind = "") {
   $("status").textContent = message || "";
   $("status").className = `notice ${kind}`;
 }
+const wa = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+const reviewerLink = (k) => `${location.origin}/r/${slug}#key=${k}`;
+
 async function api(url, { method = "GET", body } = {}) {
   const headers = { "content-type": "application/json" };
   if (key && view !== "apply") headers["x-manage-key"] = key;
@@ -71,7 +78,7 @@ async function initApply() {
         const out = await api("/api/apply", { method: "POST", body: { slug, name: f.get("name"), email: f.get("email"), phone: f.get("phone"), org: f.get("org"), answers: p.questions.map((_, i) => f.get(`q${i}`)) } });
         $("apply").hidden = true;
         $("applied").hidden = false;
-        $("applied-text").textContent = `Your application number is ${out.ref}. Keep it for any questions to the programme team.`;
+        $("applied-text").textContent = `Your application number is ${out.ref}. Reviewers read your answers without your name. Quote this number if you contact the programme team.`;
         status("");
       } catch (err) {
         status(err.message, "notice-alert");
@@ -116,20 +123,28 @@ function renderAdmin() {
   $("t-done").textContent = needed ? `${Math.round((done / needed) * 100)}%` : "0%";
   $("t-done-sub").textContent = `${done} of ${needed}`;
   $("t-open").textContent = String(data.openSlots);
-  $("t-open-sub").textContent = data.openSlots ? "press Assign reviewers" : "everyone has reviewers";
+  $("t-open-sub").textContent = !data.openSlots ? "everyone has reviewers" : data.reviewers.length ? "press Assign reviewers" : "add reviewers first";
   $("t-ready").textContent = String(apps.filter((a) => a.reviews >= p.perApp).length);
 
   $("revs").replaceChildren(...(data.reviewers.length ? data.reviewers.map((r) => {
     const bar = el("span");
     bar.style.width = `${r.assigned ? Math.round((r.done / r.assigned) * 100) : 0}%`;
+    const link = r.key ? reviewerLink(r.key) : "";
+    const left = r.assigned - r.done;
+    const msg = `Hi ${r.name}, here is your reviewer link for ${p.name}.${left > 0 ? ` You have ${left} application${left === 1 ? "" : "s"} to score.` : ""} It is private to you, so please do not forward it: ${link}`;
     return el("li", {},
       el("span", {}, el("strong", { textContent: r.name }), el("span", { className: "sub", textContent: `${r.done} of ${r.assigned} done${r.conflicts ? `, ${r.conflicts} conflict${r.conflicts === 1 ? "" : "s"} declared` : ""}` })),
-      el("button", { className: "btn", type: "button", textContent: "Remove", onclick: () => { if (window.confirm(`Remove ${r.name}? Their ${r.done} finished reviews are deleted too.`)) adminAction({ action: "removeReviewer", id: r.id }); } }),
-      el("span", { className: "meter", role: "img", ariaLabel: `${r.done} of ${r.assigned} done` }, bar));
+      el("span", { className: "meter", role: "img", ariaLabel: `${r.done} of ${r.assigned} done` }, bar),
+      el("span", { className: "rev-actions" },
+        link ? el("button", { className: "btn", type: "button", textContent: "Copy link", ariaLabel: `Copy ${r.name}'s link`, onclick: (e) => copy(link, e.currentTarget) }) : null,
+        link ? el("a", { className: "btn", href: wa(msg), target: "_blank", rel: "noopener", textContent: "WhatsApp", ariaLabel: `Send ${r.name}'s link on WhatsApp` }) : null,
+        link ? null : el("button", { className: "btn", type: "button", textContent: "Make a new link", onclick: () => { if (window.confirm(`Make a new link for ${r.name}? Their old link stops working. Their reviews stay.`)) adminAction({ action: "newLink", id: r.id }, () => status(`New link ready for ${r.name}. Copy it or send it on WhatsApp.`, "notice-ok")); } }),
+        el("button", { className: "btn", type: "button", textContent: "Remove", ariaLabel: `Remove ${r.name}`, onclick: () => { if (window.confirm(`Remove ${r.name}? Their ${r.done} finished reviews are deleted too.`)) adminAction({ action: "removeReviewer", id: r.id }); } })));
   }) : [el("li", { className: "sub", textContent: "No reviewers yet. Add them below." })]));
   $("assign").disabled = !data.openSlots || !data.reviewers.length;
 
   $("apply-link").value = `${location.origin}/a/${p.slug}`;
+  $("apply-wa").href = wa(`Applications are open for ${p.name}. Apply here: ${location.origin}/a/${p.slug}`);
   $("admin-link").value = location.href;
   const pa = $("prog-actions");
   pa.replaceChildren(...[
@@ -172,15 +187,13 @@ function csv() {
 
 function initAdmin() {
   $("admin").hidden = false;
-  $("assign").addEventListener("click", () => adminAction({ action: "assign" }, (out) => status(out.added ? `${out.added} reviewing slots assigned.` : "Nothing to assign. Add reviewers or wait for applications.")));
+  $("assign").addEventListener("click", () => adminAction({ action: "assign" }, (out) => status(out.added ? `${out.added} reviewing slots assigned.` : "Nothing to assign. Add reviewers or wait for applications.", out.added ? "notice-ok" : "notice-info")));
   $("add-rev").addEventListener("submit", (e) => {
     e.preventDefault();
     const name = $("rev-name").value.trim();
-    adminAction({ action: "addReviewer", name }, (out) => {
+    adminAction({ action: "addReviewer", name }, () => {
       $("rev-name").value = "";
-      $("new-link").hidden = false;
-      $("new-link-name").textContent = name;
-      $("new-link-url").value = `${location.origin}/r/${slug}#key=${out.key}`;
+      status(`Added ${name}. Copy their link or send it on WhatsApp from the list. It stays there.`, "notice-ok");
     });
   });
   $("topn").addEventListener("input", renderAdmin);
@@ -205,13 +218,14 @@ function renderReview(keepId) {
   $("lead").textContent = `Reviewing as ${data.reviewer.name}. You see answers only: names, emails and organisations are hidden so every application gets the same read.${p.demo ? " Demo: it resets every day." : ""}`;
   const done = data.queue.filter((q) => q.scores).length;
   $("r-progress").textContent = data.queue.length ? `${done} of ${data.queue.length} reviewed` : "Nothing in your queue yet. The programme team assigns applications to you.";
-  if ($("r-show").value === "todo" && data.queue.length && data.queue.every((q) => q.scores) && keepId === undefined) $("r-show").value = "all";
-  const list = $("r-show").value === "all" ? data.queue : data.queue.filter((q) => !q.scores);
+  if (show === "todo" && data.queue.length && data.queue.every((q) => q.scores) && keepId === undefined) show = "all";
+  for (const b of document.querySelectorAll("[data-show]")) b.setAttribute("aria-pressed", String(b.dataset.show === show));
+  const list = show === "all" ? data.queue : data.queue.filter((q) => !q.scores);
   current = data.queue.find((q) => q.id === keepId) || list[0] || null;
   $("queue").replaceChildren(...list.map((q) => el("li", {}, el("button", { type: "button", ariaCurrent: String(current?.id === q.id), onclick: () => { current = q; renderReview(q.id); } }, el("span", { textContent: q.ref }), el("span", { className: "sub", textContent: q.scores ? "done" : "to review" })))));
   $("score").hidden = !current;
   if (!current) {
-    if (data.queue.length && !list.length) $("r-progress").textContent = `All ${data.queue.length} reviewed. Thank you. Switch to "all" to change a score.`;
+    if (data.queue.length && !list.length) $("r-progress").textContent = `All ${data.queue.length} reviewed. Thank you. Choose "All" to change a score.`;
     return;
   }
   $("s-ref").textContent = `Application ${current.ref}`;
@@ -225,14 +239,14 @@ function renderReview(keepId) {
 
 function initReview() {
   $("review").hidden = false;
-  $("r-show").addEventListener("change", () => renderReview());
+  for (const b of document.querySelectorAll("[data-show]")) b.addEventListener("click", () => { show = b.dataset.show; renderReview(); });
   $("score").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     const scores = data.programme.criteria.map((_, i) => Number(f.get(`c${i}`)));
     try {
       await api("/api/review", { method: "POST", body: { slug, applicationId: current.id, scores, note: $("s-note").value } });
-      status(`Saved ${current.ref}.`);
+      status(`Saved ${current.ref}.`, "notice-ok");
       await loadReview();
       $("score").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     } catch (err) {
@@ -243,7 +257,7 @@ function initReview() {
     if (!window.confirm(`Hand ${current.ref} to another reviewer? Use this if you know the applicant or have a stake in them.`)) return;
     try {
       const out = await api("/api/review", { method: "POST", body: { slug, applicationId: current.id, conflict: true } });
-      status(out.reassigned ? "Done. It went to another reviewer." : "Done. The programme team will find another reviewer.");
+      status(out.reassigned ? "Done. It went to another reviewer." : "Done. The programme team will find another reviewer.", "notice-ok");
       await loadReview();
     } catch (err) {
       status(err.message, "notice-alert");
@@ -252,12 +266,17 @@ function initReview() {
   loadReview();
 }
 
-document.addEventListener("click", async (e) => {
+async function copy(text, btn) {
+  const label = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch { btn.textContent = "Copy failed"; }
+  setTimeout(() => { btn.textContent = label; }, 1500);
+}
+
+document.addEventListener("click", (e) => {
   const id = e.target.dataset?.copy;
   if (!id) return;
   $(id).select();
-  try { await navigator.clipboard.writeText($(id).value); e.target.textContent = "Copied"; } catch { document.execCommand("copy"); }
-  setTimeout(() => { e.target.textContent = "Copy"; }, 1500);
+  copy($(id).value, e.target);
 });
 
 ({ home: initHome, apply: initApply, admin: initAdmin, review: initReview })[view]();

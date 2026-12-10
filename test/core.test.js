@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assign, rank, total, programmeInput, applicationInput, scoreInput, InputError, DEMO } from "../lib/core.js";
+import { createHash } from "node:crypto";
+import { assign, rank, total, programmeInput, applicationInput, scoreInput, InputError, DEMO, reviewerKey, findReviewerKey } from "../lib/core.js";
 
 test("assignment gives each application its reviewers and spreads the load", () => {
   const apps = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -71,4 +72,19 @@ test("the demo data is valid", () => {
   assert.equal(DEMO.apps.length, DEMO.scores.length);
   assert.ok(DEMO.apps.length <= 14, "lib/data.js has 14 founder names for the demo");
   for (const s of DEMO.scores.filter(Boolean).flat().filter(Boolean)) scoreInput({ scores: s }, p.criteria);
+});
+
+test("reviewer links can be rebuilt from the admin key, and only by it", () => {
+  const sha = (k) => createHash("sha256").update(k).digest("hex");
+  const k1 = reviewerKey("admin-secret", "7", "41");
+  assert.equal(k1, reviewerKey("admin-secret", 7, 41), "same key from strings or numbers");
+  assert.match(k1, /^[A-Za-z0-9_-]{32}$/);
+  assert.notEqual(k1, reviewerKey("admin-secret", "7", "42"), "each reviewer has their own key");
+  assert.notEqual(k1, reviewerKey("admin-secret", "8", "41"), "and each programme");
+  assert.notEqual(k1, reviewerKey("other-admin", "7", "41"), "another admin key gives another link");
+  assert.ok(!k1.includes("admin-secret"));
+  assert.equal(findReviewerKey("admin-secret", "7", "41", sha(k1)), k1);
+  assert.equal(findReviewerKey("wrong", "7", "41", sha(k1)), null);
+  assert.equal(findReviewerKey("admin-secret", "7", "41", sha("random-old-key")), null, "old random links cannot be shown again");
+  assert.equal(findReviewerKey("demo", "1", "2", sha("demo-b"), ["demo-a", "demo-b", "demo-c"]), "demo-b", "public demo keys are found");
 });

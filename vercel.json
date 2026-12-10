@@ -2,10 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "cleanUrls": true,
+  "functions": { "api/page.js": { "includeFiles": "public/index.html" } },
   "rewrites": [
-    { "source": "/a/:slug", "destination": "/" },
-    { "source": "/m/:slug", "destination": "/" },
-    { "source": "/r/:slug", "destination": "/" }
+    { "source": "/a/:slug", "destination": "/api/page?view=a&slug=:slug" },
+    { "source": "/m/:slug", "destination": "/api/page?view=m&slug=:slug" },
+    { "source": "/r/:slug", "destination": "/api/page?view=r&slug=:slug" }
   ],
   "headers": [
     {

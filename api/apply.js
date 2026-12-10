@@ -2,7 +2,7 @@
 import { db, migrate, allow } from "../lib/db.js";
 import { json, readJson, route, fail } from "../lib/http.js";
 import { applicationInput } from "../lib/core.js";
-import { programmeBySlug, insertApplication } from "../lib/data.js";
+import { programmeBySlug, insertApplication, runAssignment } from "../lib/data.js";
 
 export const POST = route(async (request) => {
   await migrate();
@@ -25,5 +25,8 @@ export const POST = route(async (request) => {
   const [count] = await sql`select count(*)::int as n from apply_desk.applications where programme_id = ${p.id}`;
   if (count.n >= 2000) throw fail(409, "This programme has reached its application limit.");
   const { ref } = await insertApplication(sql, p.id, a);
+  // New applications go straight to reviewers. The application is already saved, so a failure here
+  // must not turn into an error (a retry would then hit "already applied"); the admin can still press Assign.
+  try { await runAssignment(sql, p); } catch (e) { console.error(e); }
   return json({ ok: true, ref }, 201);
 });

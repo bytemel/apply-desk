@@ -5,13 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found | Apply Desk</title>
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300717c'/%3E%3Cpath d='M10 8h9l4 4v12H10z' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M13 17l2.5 2.5L20 15' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/site.js"></script>
 </head>
 <body>
-  <main class="wrap top">
-    <h1>Page not found</h1>
-    <p>That link does not go anywhere. Check it, or start from the home page.</p>
-    <p><a href="/">Go to Apply Desk</a></p>
+  <header class="bar">
+    <div class="wrap bar-in">
+      <a class="logo" href="/" data-home>Apply Desk</a>
+      <nav class="nav" aria-label="Main"><a href="https://github.com/bytemel/apply-desk">GitHub</a></nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <section class="intro">
+      <h1>Page not found</h1>
+      <p class="lead">That link does not go anywhere. If it came from a programme, ask them to send it again.</p>
+      <p><a class="btn btn-primary" href="/">Go to Apply Desk</a></p>
+    </section>
   </main>
+  <footer class="foot no-print">
+    <div class="wrap foot-grid">
+      <div>
+        <p class="foot-name">Apply Desk</p>
+        <p>Free and open source (MIT). <a href="https://github.com/bytemel/apply-desk">Source on GitHub</a>.</p>
+        <p>Built by <a href="https://timmwangi.com">Timothy Mwangi</a> in Nairobi.</p>
+        <p>&copy; <span data-year></span> Timothy Mwangi</p>
+      </div>
+      <nav aria-label="More free tools">
+        <p class="foot-h">More free tools</p>
+        <ul class="foot-tools">
+          <li><a href="https://ask-the-room.vercel.app/">Ask the Room</a></li>
+          <li><a href="https://mentor-hours.vercel.app/">Mentor Hours</a></li>
+          <li><a href="https://campaign-links-theta.vercel.app/">Campaign Links</a></li>
+          <li><a href="https://event-feedback-ten.vercel.app/">Event Feedback</a></li>
+          <li><a href="https://bytemel.github.io/event-checkin/">Event Check-in</a></li>
+          <li><a href="https://bytemel.github.io/judging-desk/">Judging Desk</a></li>
+          <li><a href="https://bytemel.github.io/cohort-pulse/">Cohort Pulse</a></li>
+          <li><a href="https://mpesa-match.vercel.app/">M-Pesa Match</a></li>
+          <li><a href="https://paystack-mpesa-kit.vercel.app/">Paystack M-Pesa Kit</a></li>
+          <li><a href="https://bytemel.github.io/sms-kit-kenya/">SMS Kit Kenya</a></li>
+          <li><a href="https://site-launch-check.vercel.app/">Site Launch Check</a></li>
+          <li><a href="https://docent-drab.vercel.app/">Docent</a></li>
+          <li><a href="https://chromewebstore.google.com/detail/tafsiri-live-meeting-tran/jabmecmcfkdnnkkiehnfokifbbfbbkbd">Tafsiri</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>
