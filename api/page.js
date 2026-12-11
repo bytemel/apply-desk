@@ -26,3 +26,9 @@ export async function GET(request) {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" },
   });
 }
+
+// Link checkers and some preview bots send HEAD first.
+export async function HEAD(request) {
+  const res = await GET(request);
+  return new Response(null, { status: res.status, headers: res.headers });
+}
